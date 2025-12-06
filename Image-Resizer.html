@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Resizer - Deep Purple UI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'deep-purple': {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            300: '#c4b5fd',
+                            400: '#a78bfa',
+                            500: '#8b5cf6', // Main Deep Purple
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            800: '#5b21b6',
+                            900: '#4c1d95',
+                            950: '#2a0959',
+                        },
+                        'vibrant-green': {
+                            500: '#10b981', // Main Green for button
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Optional: Custom style for a smoother appearance */
+        body {
+            font-family: ui-sans-serif, system-ui, sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        /* Hide the file input but keep it accessible */
+        .file-input-label {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 bg-gray-100 min-h-screen">
+
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-deep-purple-800 tracking-tight">
+                🔮 Image Resizer
+            </h1>
+            <p class="text-deep-purple-600 mt-2 text-lg">Resize and optimize your images instantly.</p>
+        </header>
+
+        <div class="bg-white p-6 md:p-10 rounded-xl shadow-2xl border border-deep-purple-300">
+
+            <section class="mb-8">
+                <label id="fileInputLabel" class="file-input-label flex flex-col items-center justify-center p-8 border-4 border-dashed border-deep-purple-400 rounded-lg transition duration-300 hover:border-deep-purple-600 hover:bg-deep-purple-50">
+                    <svg class="w-12 h-12 text-deep-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v8"></path></svg>
+                    <p class="mt-2 text-lg font-semibold text-deep-purple-700">Click or Drag & Drop an Image</p>
+                    <p id="fileNameDisplay" class="text-sm text-gray-500 mt-1">PNG, JPG, JPEG files accepted</p>
+                    <input type="file" id="imageInput" accept="image/png, image/jpeg" class="hidden" onchange="handleFileSelect(event)">
+                </label>
+            </section>
+
+            <section id="optionsSection" class="hidden mb-8 space-y-6">
+                <div class="text-xl font-bold text-deep-purple-700 border-b pb-2">Resize Settings</div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                    <div>
+                        <label for="newWidth" class="block text-sm font-medium text-gray-700 mb-1">New Width (px)</label>
+                        <input type="number" id="newWidth" min="1" class="w-full p-3 border border-deep-purple-300 rounded-lg focus:ring-deep-purple-500 focus:border-deep-purple-500 transition duration-150" placeholder="e.g., 800" oninput="resizeImage()">
+                        <p class="text-xs text-gray-500 mt-1">Current Width: <span id="currentWidth">N/A</span></p>
+                    </div>
+
+                    <div>
+                        <label for="newHeight" class="block text-sm font-medium text-gray-700 mb-1">New Height (px)</label>
+                        <input type="number" id="newHeight" min="1" class="w-full p-3 border border-deep-purple-300 rounded-lg focus:ring-deep-purple-500 focus:border-deep-purple-500 transition duration-150" placeholder="e.g., 600" oninput="resizeImage()">
+                        <p class="text-xs text-gray-500 mt-1">Current Height: <span id="currentHeight">N/A</span></p>
+                    </div>
+
+                    <div>
+                        <label for="targetSize" class="block text-sm font-medium text-gray-700 mb-1">Target Size (Optional)</label>
+                        <div class="flex">
+                            <input type="number" id="targetSizeValue" min="0" class="flex-grow p-3 border border-deep-purple-300 rounded-l-lg focus:ring-deep-purple-500 focus:border-deep-purple-500 transition duration-150" placeholder="e.g., 500">
+                            <select id="targetSizeUnit" class="p-3 border border-l-0 border-deep-purple-300 bg-gray-50 rounded-r-lg">
+                                <option value="KB">KB</option>
+                                <option value="MB">MB</option>
+                            </select>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Adjusts quality to reach target size.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center">
+                    <input type="checkbox" id="aspectLock" checked class="h-4 w-4 text-deep-purple-600 border-gray-300 rounded focus:ring-deep-purple-500">
+                    <label for="aspectLock" class="ml-2 block text-sm font-medium text-gray-900">
+                        Lock Aspect Ratio
+                    </label>
+                </div>
+                
+                <button onclick="resizeAndDownload()" id="downloadButton" disabled class="w-full py-4 text-lg font-bold text-white bg-vibrant-green-500 rounded-lg shadow-lg hover:bg-vibrant-green-600 transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                    ⬇️ Resize & Download
+                </button>
+            </section>
+
+            <section id="previewSection" class="hidden mt-10">
+                <h2 class="text-2xl font-bold text-deep-purple-700 mb-4 border-b pb-2">Preview Resized Image</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-deep-purple-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-deep-purple-800 mb-2">Original Image</h3>
+                        <p class="text-sm text-gray-700">Dimensions: <span id="originalDims">N/A</span></p>
+                        <p class="text-sm text-gray-700">Size: <span id="originalSize">N/A</span></p>
+                        <img id="originalPreview" class="mt-3 max-w-full h-auto rounded-lg shadow-md" src="" alt="Original Image Preview" style="max-height: 200px; width: auto;">
+                    </div>
+                    <div class="bg-deep-purple-100 p-4 rounded-lg">
+                        <h3 class="font-semibold text-deep-purple-800 mb-2">Resized Image</h3>
+                        <p class="text-sm text-gray-700">Dimensions: <span id="resizedDims">N/A</span></p>
+                        <p class="text-sm text-gray-700">Size: <span id="resizedSize">N/A</span></p>
+                        <canvas id="imageCanvas" class="mt-3 max-w-full h-auto rounded-lg shadow-md border border-deep-purple-300" style="max-height: 200px; width: auto; display: none;"></canvas>
+                        <img id="resizedImagePreview" class="mt-3 max-w-full h-auto rounded-lg shadow-md" src="" alt="Resized Image Preview" style="max-height: 200px; width: auto; display: none;">
+                    </div>
+                </div>
+            </section>
+        </div>
+        
+        <section class="mt-10 mb-10 p-6 md:p-8 bg-white rounded-xl shadow-2xl border border-deep-purple-300">
+            <h2 class="text-3xl font-bold text-deep-purple-800 mb-4 text-center">✨ Key Features</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">Aspect Ratio Lock</p>
+                        <p class="text-sm text-gray-700">Maintain image proportions automatically while resizing.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM6 10a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zM3 13a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM5 16a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">Target File Size</p>
+                        <p class="text-sm text-gray-700">Optional setting to optimize quality to meet a desired KB/MB size.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M15 8a3 3 0 10-2.977-2.977l-1.921 2.305a2.5 2.5 0 01-2.012 0l-1.921-2.305A3 3 0 105 8a2.5 2.5 0 01.077 4.925 2.5 2.5 0 01-.077.075H3a1 1 0 100 2h14a1 1 0 100-2h-2a2.5 2.5 0 01-.077-.075A2.5 2.5 0 0115 8z"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">Live Preview</p>
+                        <p class="text-sm text-gray-700">Compare original and resized image dimensions and file sizes.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M13 10a1 1 0 01-1 1H8a1 1 0 010-2h4a1 1 0 011 1z"></path><path fill-rule="evenodd" d="M19 14a1 1 0 01-1 1H2a1 1 0 01-1-1V6a1 1 0 011-1h3.188c.386 0 .762-.162 1.054-.454l1.984-1.984a1 1 0 01.707-.293H11a1 1 0 01.707.293l1.984 1.984c.292.292.668.454 1.054.454H18a1 1 0 011 1v8zM3 13V7h14l.001 6H3z" clip-rule="evenodd"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">Client-Side Processing</p>
+                        <p class="text-sm text-gray-700">Images are processed in your browser for speed and privacy.</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10 2a8 8 0 00-8 8c0 2.23 1.02 4.23 2.62 5.56l-.16.16a1 1 0 001.41 1.41l.16-.16A7.99 7.99 0 0018 10a8 8 0 00-8-8zm5.54 13.04a6 6 0 01-11.08 0l-.06-.06a1 1 0 00-1.41 1.41l.06.06a8 8 0 0013.82 0l.06-.06a1 1 0 00-1.41-1.41l-.06.06z"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">Fully Responsive UI</p>
+                        <p class="text-sm text-gray-700">Optimized layout for mobile, tablet, and desktop viewing.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-start space-x-3 p-4 bg-deep-purple-50 rounded-lg">
+                    <svg class="flex-shrink-0 w-6 h-6 text-deep-purple-600 mt-1" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-8V7a1 1 0 112 0v1h1a1 1 0 110 2h-1v1a1 1 0 11-2 0v-1H8a1 1 0 110-2h1z" clip-rule="evenodd"></path></svg>
+                    <div>
+                        <p class="font-semibold text-deep-purple-800">One-File Solution</p>
+                        <p class="text-sm text-gray-700">Simple and portable—no external project files required.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        let originalImage = new Image();
+        let originalFile = null;
+        let aspectRatio = 1;
+        const targetSizeValueInput = document.getElementById('targetSizeValue');
+        const targetSizeUnitInput = document.getElementById('targetSizeUnit');
+
+        function formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : 0;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        // --- File Handling ---
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file || !file.type.startsWith('image/')) {
+                alert('Please select a valid image file (JPG or PNG).');
+                return;
+            }
+
+            originalFile = file;
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                const imgUrl = e.target.result;
+                originalImage.onload = () => {
+                    const originalWidth = originalImage.width;
+                    const originalHeight = originalImage.height;
+                    
+                    // Set initial values and metadata
+                    document.getElementById('currentWidth').textContent = originalWidth + 'px';
+                    document.getElementById('currentHeight').textContent = originalHeight + 'px';
+                    document.getElementById('originalDims').textContent = `${originalWidth} x ${originalHeight} px`;
+                    document.getElementById('originalSize').textContent = formatBytes(originalFile.size);
+                    document.getElementById('newWidth').value = originalWidth;
+                    document.getElementById('newHeight').value = originalHeight;
+
+                    aspectRatio = originalWidth / originalHeight;
+                    
+                    // Update UI visibility
+                    document.getElementById('optionsSection').classList.remove('hidden');
+                    document.getElementById('previewSection').classList.remove('hidden');
+                    document.getElementById('downloadButton').disabled = false;
+                    
+                    // Set preview images
+                    document.getElementById('originalPreview').src = imgUrl;
+                    document.getElementById('originalPreview').style.display = 'block';
+
+                    // Initial preview resize (just to show original dimensions in the resized section)
+                    updateResizedPreview(originalWidth, originalHeight, originalFile.size, originalImage);
+                };
+                originalImage.src = imgUrl;
+            };
+
+            reader.readAsDataURL(file);
+            document.getElementById('fileNameDisplay').textContent = file.name;
+        }
+
+        // Handle Drag & Drop
+        const dropArea = document.getElementById('fileInputLabel');
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('border-deep-purple-800'), false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('border-deep-purple-800'), false);
+        });
+
+        dropArea.addEventListener('drop', handleDrop, false);
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            document.getElementById('imageInput').files = files;
+            handleFileSelect({ target: { files: files } });
+        }
+
+
+        // --- Resizing Logic ---
+
+        function resizeImage() {
+            if (!originalImage.src) return;
+
+            const newWidthInput = document.getElementById('newWidth');
+            const newHeightInput = document.getElementById('newHeight');
+            let newWidth = parseInt(newWidthInput.value);
+            let newHeight = parseInt(newHeightInput.value);
+            const lockAspect = document.getElementById('aspectLock').checked;
+
+            if (isNaN(newWidth) && isNaN(newHeight)) return;
+
+            // Aspect Ratio Lock Logic
+            if (lockAspect) {
+                if (!isNaN(newWidth) && newWidth > 0) {
+                    newHeight = Math.round(newWidth / aspectRatio);
+                    newHeightInput.value = newHeight;
+                } else if (!isNaN(newHeight) && newHeight > 0) {
+                    newWidth = Math.round(newHeight * aspectRatio);
+                    newWidthInput.value = newWidth;
+                }
+            }
+            
+            // Only proceed if both dimensions are valid numbers
+            if (isNaN(newWidth) || isNaN(newHeight) || newWidth <= 0 || newHeight <= 0) return;
+
+
+            // Draw to Canvas
+            const canvas = document.getElementById('imageCanvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+
+            // Clear and draw the image to the new dimensions
+            ctx.clearRect(0, 0, newWidth, newHeight);
+            ctx.drawImage(originalImage, 0, 0, newWidth, newHeight);
+
+            // Get a temporary data URL to display in the preview
+            const tempUrl = canvas.toDataURL(originalFile.type, 0.9); // 0.9 default quality
+
+            // Update Preview section (size will be updated in resizeAndDownload)
+            updateResizedPreview(newWidth, newHeight, null, tempUrl);
+        }
+
+        function updateResizedPreview(width, height, size, imageSource) {
+            document.getElementById('resizedDims').textContent = `${width} x ${height} px`;
+            if (size !== null) {
+                document.getElementById('resizedSize').textContent = formatBytes(size);
+            }
+            
+            const canvas = document.getElementById('imageCanvas');
+            const previewImg = document.getElementById('resizedImagePreview');
+
+            // Determine if the source is an Image object (for initial preview) or a URL (from canvas)
+            if (typeof imageSource === 'string') {
+                previewImg.src = imageSource;
+                previewImg.style.display = 'block';
+                canvas.style.display = 'none'; // Hide canvas, show img tag
+            } else if (imageSource instanceof Image) {
+                // Initial state: Display original in the resized preview until an actual resize happens
+                previewImg.src = imageSource.src;
+                previewImg.style.display = 'block';
+                canvas.style.display = 'none';
+            }
+        }
+
+
+        function resizeAndDownload() {
+            const newWidth = parseInt(document.
